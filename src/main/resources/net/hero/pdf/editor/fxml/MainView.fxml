@@ -47,13 +47,29 @@
                 </AnchorPane>
                 <AnchorPane minWidth="0.0" minHeight="0.0">
                     <children>
-                        <TableView fx:id="propertyEditor" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0"
-                                   AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
-                            <columns>
-                                <TableColumn prefWidth="150.0" text="Key" />
-                                <TableColumn prefWidth="350.0" text="Value" />
-                            </columns>
-                        </TableView>
+                        <TabPane tabClosingPolicy="UNAVAILABLE" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0"
+                                 AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                            <tabs>
+                                <Tab text="Properties">
+                                    <content>
+                                        <TableView fx:id="propertyEditor">
+                                            <columns>
+                                                <TableColumn prefWidth="150.0" text="Key" />
+                                                <TableColumn prefWidth="350.0" text="Value" />
+                                            </columns>
+                                            <columnResizePolicy>
+                                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                            </columnResizePolicy>
+                                        </TableView>
+                                    </content>
+                                </Tab>
+                                <Tab text="Content">
+                                    <content>
+                                        <TextArea fx:id="contentArea" editable="false" font="$null" />
+                                    </content>
+                                </Tab>
+                            </tabs>
+                        </TabPane>
                     </children>
                 </AnchorPane>
             </items>
