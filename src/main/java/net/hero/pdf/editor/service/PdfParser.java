@@ -214,9 +214,23 @@ public class PdfParser {
             
             // 辞書の /Length を取得
             PdfObject lengthObj = entries.get(new PdfName("Length"));
-            int length = 0;
+            int length = -1;
             if (lengthObj instanceof PdfNumeric num) {
                 length = num.intValue();
+            }
+
+            if (length < 0) {
+                // Fallback: search for "endstream" keyword
+                int endstreamIdx = findBytes(data, "endstream".getBytes(StandardCharsets.US_ASCII), pos);
+                if (endstreamIdx != -1) {
+                    // Backtrack to skip possible EOL before endstream
+                    int dataEnd = endstreamIdx;
+                    if (dataEnd > pos && data[dataEnd - 1] == '\n') dataEnd--;
+                    if (dataEnd > pos && data[dataEnd - 1] == '\r') dataEnd--;
+                    length = dataEnd - pos;
+                } else {
+                    length = 0;
+                }
             }
             
             byte[] streamData = new byte[length];
@@ -343,5 +357,19 @@ public class PdfParser {
 
     private boolean isDelimiter(byte b) {
         return b == '(' || b == ')' || b == '<' || b == '>' || b == '[' || b == ']' || b == '{' || b == '}' || b == '/' || b == '%';
+    }
+
+    private int findBytes(byte[] source, byte[] target, int start) {
+        for (int i = start; i <= source.length - target.length; i++) {
+            boolean match = true;
+            for (int j = 0; j < target.length; j++) {
+                if (source[i + j] != target[j]) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) return i;
+        }
+        return -1;
     }
 }

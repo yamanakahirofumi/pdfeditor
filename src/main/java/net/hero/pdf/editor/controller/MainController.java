@@ -21,6 +21,9 @@ public class MainController {
     private TableView<PropertyRow> propertyEditor;
 
     @FXML
+    private TextArea contentArea;
+
+    @FXML
     private Label statusLabel;
 
     private final PdfParser pdfParser = new PdfParser();
@@ -40,7 +43,7 @@ public class MainController {
         // Selection listener
         objectTree.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
             if (newValue != null) {
-                updatePropertyEditor(newValue);
+                updateViews(newValue);
             }
         });
 
@@ -142,6 +145,11 @@ public class MainController {
         }
     }
 
+    private void updateViews(TreeItem<String> selectedItem) {
+        updatePropertyEditor(selectedItem);
+        updateContentArea(selectedItem);
+    }
+
     private void updatePropertyEditor(TreeItem<String> selectedItem) {
         propertyEditor.getItems().clear();
         PdfObject obj = itemToObject.get(selectedItem);
@@ -157,6 +165,66 @@ public class MainController {
             }
         } else {
             propertyEditor.getItems().add(new PropertyRow("Value", obj.toString()));
+        }
+    }
+
+    private void updateContentArea(TreeItem<String> selectedItem) {
+        contentArea.clear();
+
+        // ページが選択されている場合、そのコンテンツを表示
+        PdfPage page = findSelectedPage(selectedItem);
+        if (page != null) {
+            displayPageContent(page);
+            return;
+        }
+
+        // ストリームオブジェクトが直接選択されている場合
+        PdfObject obj = itemToObject.get(selectedItem);
+        if (obj instanceof PdfStream stream) {
+            byte[] decompressed = stream.getDecompressedData();
+            contentArea.setText(new String(decompressed, java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+
+    private PdfPage findSelectedPage(TreeItem<String> selectedItem) {
+        if (currentDocument == null) return null;
+        String text = selectedItem.getValue();
+        if (text.startsWith("Page ")) {
+            for (PdfPage page : currentDocument.getPages()) {
+                if (text.contains("Page " + page.pageNumber() + " ")) {
+                    return page;
+                }
+            }
+        }
+        return null;
+    }
+
+    private void displayPageContent(PdfPage page) {
+        PdfObject contents = page.pageDictionary().get("Contents");
+        if (contents == null) {
+            contentArea.setText("(No content)");
+            return;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        if (contents instanceof PdfIndirectReference ref) {
+            appendStreamContent(sb, ref);
+        } else if (contents instanceof PdfArray array) {
+            for (PdfObject element : array.elements()) {
+                if (element instanceof PdfIndirectReference ref) {
+                    appendStreamContent(sb, ref);
+                    sb.append("\n");
+                }
+            }
+        }
+        contentArea.setText(sb.toString());
+    }
+
+    private void appendStreamContent(StringBuilder sb, PdfIndirectReference ref) {
+        PdfIndirectObject indirect = currentDocument.getObject(ref.objectId());
+        if (indirect != null && indirect.object() instanceof PdfStream stream) {
+            byte[] decompressed = stream.getDecompressedData();
+            sb.append(new String(decompressed, java.nio.charset.StandardCharsets.UTF_8));
         }
     }
 
